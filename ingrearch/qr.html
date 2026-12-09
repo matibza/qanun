@@ -36,6 +36,16 @@
     let scanner = null;
     let escaneando = false;
 
+    // Función auxiliar para verificar si el texto es una URL válida (http o https)
+    function esUrlValida(texto) {
+      try {
+        const url = new URL(texto);
+        return url.protocol === "http:" || url.protocol === "https:";
+      } catch (_) {
+        return false;
+      }
+    }
+
     btnEscanear.addEventListener('click', async () => {
       if (escaneando) return;
 
@@ -46,13 +56,24 @@
           { facingMode: "environment" },
           { fps: 10, qrbox: 250 },
           (decodedText) => {
-            // QR detectado → llenar input
             inputCodigo.value = decodedText;
-            btnEnviar.disabled = false;
-            mensaje.textContent = "✅ QR detectado. Pulsa 'Guardar en BD'.";
 
-            // Detener cámara
-            scanner.stop().then(() => { scanner.clear(); scanner = null; escaneando = false; });
+            // Detener cámara primero
+            scanner.stop().then(() => { 
+              scanner.clear(); 
+              scanner = null; 
+              escaneando = false; 
+              btnEscanear.textContent = "📷 Escanear QR";
+
+              // Verificar si es una URL para redirigir
+              if (esUrlValida(decodedText)) {
+                mensaje.textContent = "🔗 Enlace detectado. Redirigiendo...";
+                window.location.href = decodedText;
+              } else {
+                btnEnviar.disabled = false;
+                mensaje.textContent = "✅ QR detectado. Pulsa 'Guardar en BD'.";
+              }
+            });
           },
           () => {} // errores de frame ignorados
         );
